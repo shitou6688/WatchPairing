@@ -4,7 +4,7 @@ import SwiftUI
 struct WatchPairingApp: App {
     var body: some Scene {
         WindowGroup {
-            WatchPairingHome()
+            RootGate()
         }
     }
 }

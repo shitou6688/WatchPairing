@@ -1,4 +1,4 @@
-# WatchPairing
+﻿# WatchPairing
 
 从 [huami1314/Facet](https://github.com/huami1314/Facet) 单独提取的「手表跨版配对」功能，独立 iOS App，通过 GitHub Actions 云端构建，无需本地 Mac。
 
@@ -36,6 +36,19 @@ PRODUCT_BUNDLE_IDENTIFIER = app.JlDeazEvFo.25730
 ```
 
 对应描述文件 `application-identifier = 949FAVCF87.app.JlDeazEvFo.25730`。换成你自己的证书时，修改 `project.yml` 和 `.github/workflows/build.yml` 里的 `BUNDLE_ID`（目前 workflow 里只用于说明，以 project.yml 为准）。
+
+## 卡密验证
+
+首次打开需要验证卡密，接口：
+
+```
+GET https://aa.jm2.top/api.php?api=kmlogon&app=10008&kami=<卡密>&markcode=<机器码>
+```
+
+- markcode 取 UIDevice.identifierForVendor（重启前稳定，重装 App 可能变化）
+- 返回 JSON，code == 200 判定为验证通过，其他 code 显示服务端 msg
+- 验证通过后卡密保存在本机 UserDefaults，下次启动自动重验
+- 机器码可在验证页点按复制
 
 ## 用法
 
