@@ -4,9 +4,7 @@ import SwiftUI
 struct WatchPairingApp: App {
     var body: some Scene {
         WindowGroup {
-            NavigationStack {
-                WatchPairingView()
-            }
+            WatchPairingHome()
         }
     }
 }
