@@ -1,0 +1,31 @@
+/* English source strings keyed by the L() helper. Missing keys fall back to the key itself. */
+
+"Status" = "状态";
+"Cross-Version Pairing Active" = "跨版本配对兼容已开启";
+"Stock Pairing Limits Active" = "原厂配对版本限制生效中";
+"NanoRegistry compatibility overrides are written on disk." = "已写入 NanoRegistry 配对兼容覆盖参数。";
+"iOS enforces strict watchOS version matching during Watch pairing." = "iOS 默认在配对时严格校验 watchOS 系统版本上下限。";
+"Max Compatibility Version" = "最高兼容配对版本";
+"Min Compatibility Version" = "最低兼容配对版本";
+"Newer watchOS" = "向上兼容新系统手表";
+"Pair newer watchOS on current iOS" = "当前系统配对更高版本 watchOS 新表";
+"Raises maxPairingCompatibilityVersion (iOS 27 default is 27) so you can pair an Apple Watch running newer watchOS without updating your iPhone." = "提高 maxPairingCompatibilityVersion（iOS 27 默认上限为 27），无需升级 iPhone 系统即可配对搭载更新版 watchOS 的手表。";
+"Target Max Compatibility" = "目标最高兼容版本";
+"Legacy Apple Watch" = "向下兼容停更老表";
+"Pair retired / older Apple Watch models" = "配对停更 / 老款 Apple Watch";
+"Lowers minPairingCompatibilityVersion, minPairingCompatibilityVersionWithChipID, and minQuickSwitchCompatibilityVersion to 1 and clears the EOL chip-ID blocklist." = "将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID、minQuickSwitchCompatibilityVersion 降为 1，并清空 EOL 芯片黑名单。";
+"Existing paired Watch data is preserved. Reopen the Watch app after tapping Apply (restart your iPhone once if nanoregistryd already cached the compatibility table since boot). Note: major protocol mismatches across very distant watchOS generations may still limit some newer watch faces or sync features." = "不会影响已配对手表的数据。点击「应用」后重开 Watch App 即可配对（若后台 nanoregistryd 自开机后已初始化过旧兼容表，重启一次手机即可）。注：跨越多代蓝牙同步协议大改时，个别新表盘或同步特性仍可能受限。";
+"Restore original Watch pairing settings" = "还原原始手表配对设置";
+"Restore original Watch pairing settings?" = "还原原始手表配对设置？";
+"Restore" = "还原";
+"Cancel" = "取消";
+"Apply" = "应用";
+"OK" = "好";
+"Applying changes…" = "正在应用…";
+"Restoring…" = "正在还原…";
+"Failed: " = "失败：";
+"Pending changes — tap Apply to write" = "有未应用的修改 — 点击「应用」写入";
+"Watch pairing compatibility updated. Force-quit and reopen the Watch app to pair; if nanoregistryd already cached the old table since boot, restart your iPhone once." = "手表配对兼容表已更新。请先划掉重开 Watch App 尝试配对；若后台 nanoregistryd 自开机后已缓存旧表，重启一次手机即可。";
+"Original Watch pairing settings restored. Restart your iPhone if nanoregistryd still holds the previous compatibility table in memory." = "已还原原始手表配对设置；如后台 nanoregistryd 仍缓存旧兼容表，重启一次手机即可恢复。";
+"Watch Pairing" = "手表跨版配对";
+"Session Log" = "运行日志";

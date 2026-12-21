@@ -1,0 +1,44 @@
+name: WatchPairing
+options:
+  developmentLanguage: zh-Hans
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_BITCODE: NO
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+
+targets:
+  WatchPairing:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_NAME: WatchPairing
+        # 与 Ad Hoc 描述文件 application-identifier = 949FAVCF87.app.JlDeazEvFo.25730 对齐
+        PRODUCT_BUNDLE_IDENTIFIER: app.JlDeazEvFo.25730
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: WatchPairing.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Access/Bridging-Header.h
+        OTHER_LDFLAGS: "-Wl,-no_compact_unwind"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+
+schemes:
+  WatchPairing:
+    build:
+      targets:
+        WatchPairing: all
