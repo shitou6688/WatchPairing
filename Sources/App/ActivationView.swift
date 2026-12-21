@@ -120,7 +120,7 @@ struct ActivationView: View {
             }
             .foregroundStyle(.white.opacity(0.87))
 
-            Text("输入卡密").font(.system(.largeTitle, design: .rounded).weight(.700))
+            Text("输入卡密").font(.system(.largeTitle, design: .rounded).weight(.bold))
 
             Text("验证通过后即可使用手表跨版本配对功能。")
                 .font(.footnote).foregroundStyle(.white.opacity(0.87))
