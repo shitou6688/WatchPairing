@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 /// Thread-safe log collector used by the model while a write is in flight.
 final class LineCollector {
@@ -42,7 +42,6 @@ final class WatchPairingModel: ObservableObject {
     @Published var busyTitle = ""
     @Published var log: [String] = []
     @Published var alertMessage: String?
-    @Published var signingNote: String = ""
     @Published var loadFailed = false
 
     private var baselineNewer = false
@@ -60,7 +59,6 @@ final class WatchPairingModel: ObservableObject {
     }
 
     func load() async {
-        signingNote = Hotd0g.signingSummary()
         let store = PlistStore.shared
         let snap = await Task.detached { () -> (Int?, Int?, String?, Bool, Bool) in
             let dict = store.dictionary(for: .nanoRegistry)
@@ -174,7 +172,6 @@ struct WatchPairingHome: View {
     @Environment(\.scenePhase) private var phase
     @State private var confirmRestore = false
     @State private var showLog = false
-    @State private var showAbout = false
 
     var body: some View {
         NavigationStack {
@@ -196,10 +193,6 @@ struct WatchPairingHome: View {
             .navigationTitle("腕伴 · 手表配对")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button { showAbout = true } label: { Image(systemName: "info.circle") }
-                        .accessibilityLabel("使用说明")
-                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { Task { await model.load() }; device.refresh() } label: {
                         Image(systemName: "arrow.clockwise")
@@ -225,9 +218,6 @@ struct WatchPairingHome: View {
             .confirmationDialog("还原原始手表配对设置？", isPresented: $confirmRestore, titleVisibility: .visible) {
                 Button("还原", role: .destructive) { Task { await model.restoreOriginal() } }
                 Button("取消", role: .cancel) {}
-            }
-            .sheet(isPresented: $showAbout) {
-                AboutSheet(signingNote: model.signingNote)
             }
             .sheet(isPresented: $showLog) {
                 LogSheet(lines: model.log)
@@ -319,25 +309,6 @@ struct WatchPairingHome: View {
 
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            NavigationLink {
-                PairingGuide()
-            } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "list.number").font(.headline).foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 13))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("配对指南").font(.headline)
-                        Text("开始配对、手动连接与常见问题").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 3)
-                    Image(systemName: "chevron.right").font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary).accessibilityHidden(true)
-                }
-                .padding(16).card()
-            }
-            .buttonStyle(.plain)
-
             Button {
                 Task { await model.apply() }
             } label: {
@@ -490,30 +461,6 @@ private extension View {
     func card() -> some View {
         background(Color(uiColor: .secondarySystemGroupedBackground),
                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-}
-
-private struct AboutSheet: View {
-    let signingNote: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("关于本工具") {
-                    Text("本工具从 Facet 中单独提取了「手表跨版配对」功能，用于调整 iPhone 侧的 Apple Watch 配对兼容版本范围。")
-                    Text("版本 \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") · iOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
-                }
-                Section("签名状态") {
-                    Text(signingNote).font(.caption.monospaced()).textSelection(.enabled)
-                }
-                Section("说明") {
-                    Text("修改的是 com.apple.NanoRegistry.plist 中的配对兼容表；写入后需重开 Watch App，必要时重启一次 iPhone。实际配对仍可能受系统协议差异影响。")
-                }
-            }
-            .navigationTitle("使用说明").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
-        }
     }
 }
 
