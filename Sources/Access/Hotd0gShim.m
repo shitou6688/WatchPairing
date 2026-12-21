@@ -1062,6 +1062,20 @@ NSDictionary *hd_grant_path(NSString *path) {
             }
             if ([photosGrant[@"ok"] boolValue]) return photosGrant;
         }
+        // iOS 16/17: both the LocalStorage fid= route and the Photos traversal
+        // can be refused (NSFileProviderErrorDomain -1005). The original
+        // hotd0g path — resolving a plain bookmark of the Library directory —
+        // still works there, so use it as the last fallback.
+        if (![grant[@"ok"] boolValue] && !ConnectionLost()) {
+            L(@"grant %@ failed (%@), falling back to plain bookmark",
+              canonical, grant[@"detail"] ?: @"?");
+            NSDictionary *bookmarkGrant = hd_bookmark_grant(canonical);
+            if (![bookmarkGrant[@"ok"] boolValue] && !ConnectionLost() &&
+                ![canonical isEqualToString:@"/private/var/mobile/Library"]) {
+                bookmarkGrant = hd_bookmark_grant(@"/private/var/mobile/Library");
+            }
+            if ([bookmarkGrant[@"ok"] boolValue]) return bookmarkGrant;
+        }
         return grant;
     }
     if ([canonical isEqualToString:@"/private/var/mobile/Media"] ||
