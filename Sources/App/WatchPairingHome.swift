@@ -29,10 +29,9 @@ final class WatchPairingModel: ObservableObject {
     static let minVerKey = "minPairingCompatibilityVersion"
     static let minChipVerKey = "minPairingCompatibilityVersionWithChipID"
     static let eolChipIDsKey = "IOS_PAIRING_EOL_MIN_PAIRING_COMPATIBILITY_VERSION_CHIPIDS"
-    static let restoreIdentifierKey = "lastRestoreIdentifier"
+    /// 仅用于删除残留：Facet 旧版写过此键，与鸡头模板不一致，疑似导致卡「正在连接」。
+    static let minQuickSwitchKey = "minQuickSwitchCompatibilityVersion"
     static let restoreIdentifierStateKey = "lastRestoreIdentifier_state"
-    /// 鸡头（JiTou）写进 plist 的值，一比一对齐。
-    static let legacyRestoreIdentifier = "AFC3C00B-64EE-4D0E-9ACA-93636920D39B"
 
     @Published var unlockNewerWatchOS = false
     @Published var maxVersion: Int = 36
@@ -109,18 +108,19 @@ final class WatchPairingModel: ObservableObject {
                     changes.updateValue(nil, forKey: Self.maxVerKey)
                 }
 
+                // 无论开关状态，都清掉 Facet 旧版残留的 minQuickSwitch 键。
+                changes.updateValue(nil, forKey: Self.minQuickSwitchKey)
                 if wantLegacy {
+                    // 与鸡头（JiTou）模板一致：只写这四键，不写 lastRestoreIdentifier。
                     changes.updateValue(1, forKey: Self.minVerKey)
                     changes.updateValue(1, forKey: Self.minChipVerKey)
                     changes.updateValue("", forKey: Self.eolChipIDsKey)
-                    changes.updateValue(Self.legacyRestoreIdentifier, forKey: Self.restoreIdentifierKey)
                     changes.updateValue(0, forKey: Self.restoreIdentifierStateKey)
                 } else {
+                    // 只删兼容键，不动 lastRestoreIdentifier 与 lastRestoreIdentifier_state。
                     changes.updateValue(nil, forKey: Self.minVerKey)
                     changes.updateValue(nil, forKey: Self.minChipVerKey)
                     changes.updateValue(nil, forKey: Self.eolChipIDsKey)
-                    changes.updateValue(nil, forKey: Self.restoreIdentifierKey)
-                    changes.updateValue(nil, forKey: Self.restoreIdentifierStateKey)
                 }
                 _ = try store.write(.nanoRegistry, changes: changes, log: { collector.add($0) })
                 return .success(())
@@ -135,7 +135,7 @@ final class WatchPairingModel: ObservableObject {
         await load()
         switch result {
         case .success:
-            alertMessage = "手表配对兼容表已更新。请先划掉重开 Watch App 尝试配对；若后台 nanoregistryd 自开机后已缓存旧表，重启一次手机即可。"
+            alertMessage = "已解除手表配对限制。请关机重启手机，重启后再打开 Watch App 配对。"
         case .failure(let error):
             alertMessage = "失败：" + error.localizedDescription
         }
@@ -300,14 +300,14 @@ struct WatchPairingHome: View {
                 Toggle(isOn: $model.unlockLegacyWatches) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("配对停更 / 老款 Apple Watch").font(.body.weight(.medium))
-                        Text("将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID 降为 1，清空 EOL 芯片黑名单，并写入 lastRestoreIdentifier 与 lastRestoreIdentifier_state = 0。")
+                        Text("将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID 降为 1，清空 EOL 芯片黑名单，并写入 lastRestoreIdentifier_state = 0。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .padding(15)
             }
             .card()
-            Text("不会影响已配对手表的数据。点击「应用」后重开 Watch App 即可配对（若后台 nanoregistryd 自开机后已初始化过旧兼容表，重启一次手机即可）。注：跨越多代蓝牙同步协议大改时，个别新表盘或同步特性仍可能受限。")
+            Text("不会影响已配对手表的数据。点击「应用」后请关机重启手机，重启后再打开 Watch App 配对。注：跨越多代蓝牙同步协议大改时，个别新表盘或同步特性仍可能受限。")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 6)
         }
     }
