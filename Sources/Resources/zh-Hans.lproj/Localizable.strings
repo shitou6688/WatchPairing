@@ -1,4 +1,4 @@
-/* English source strings keyed by the L() helper. Missing keys fall back to the key itself. */
+﻿/* English source strings keyed by the L() helper. Missing keys fall back to the key itself. */
 
 "Status" = "状态";
 "Cross-Version Pairing Active" = "跨版本配对兼容已开启";
@@ -13,7 +13,7 @@
 "Target Max Compatibility" = "目标最高兼容版本";
 "Legacy Apple Watch" = "向下兼容停更老表";
 "Pair retired / older Apple Watch models" = "配对停更 / 老款 Apple Watch";
-"Lowers minPairingCompatibilityVersion, minPairingCompatibilityVersionWithChipID, and minQuickSwitchCompatibilityVersion to 1 and clears the EOL chip-ID blocklist." = "将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID、minQuickSwitchCompatibilityVersion 降为 1，并清空 EOL 芯片黑名单。";
+"Lowers minPairingCompatibilityVersion, minPairingCompatibilityVersionWithChipID, and minQuickSwitchCompatibilityVersion to 1 and clears the EOL chip-ID blocklist." = "将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID 降为 1，清空 EOL 芯片黑名单，并写入 lastRestoreIdentifier 与 lastRestoreIdentifier_state = 0。";
 "Existing paired Watch data is preserved. Reopen the Watch app after tapping Apply (restart your iPhone once if nanoregistryd already cached the compatibility table since boot). Note: major protocol mismatches across very distant watchOS generations may still limit some newer watch faces or sync features." = "不会影响已配对手表的数据。点击「应用」后重开 Watch App 即可配对（若后台 nanoregistryd 自开机后已初始化过旧兼容表，重启一次手机即可）。注：跨越多代蓝牙同步协议大改时，个别新表盘或同步特性仍可能受限。";
 "Restore original Watch pairing settings" = "还原原始手表配对设置";
 "Restore original Watch pairing settings?" = "还原原始手表配对设置？";

@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 /// Thread-safe log collector used by the model while a write is in flight.
 final class LineCollector {
@@ -28,11 +28,14 @@ final class WatchPairingModel: ObservableObject {
     static let maxVerKey = "maxPairingCompatibilityVersion"
     static let minVerKey = "minPairingCompatibilityVersion"
     static let minChipVerKey = "minPairingCompatibilityVersionWithChipID"
-    static let minQuickSwitchKey = "minQuickSwitchCompatibilityVersion"
     static let eolChipIDsKey = "IOS_PAIRING_EOL_MIN_PAIRING_COMPATIBILITY_VERSION_CHIPIDS"
+    static let restoreIdentifierKey = "lastRestoreIdentifier"
+    static let restoreIdentifierStateKey = "lastRestoreIdentifier_state"
+    /// 鸡头（JiTou）写进 plist 的值，一比一对齐。
+    static let legacyRestoreIdentifier = "AFC3C00B-64EE-4D0E-9ACA-93636920D39B"
 
     @Published var unlockNewerWatchOS = false
-    @Published var maxVersion: Int = 37
+    @Published var maxVersion: Int = 36
     @Published var unlockLegacyWatches = false
 
     @Published var activeMaxVersion: Int?
@@ -45,7 +48,7 @@ final class WatchPairingModel: ObservableObject {
     @Published var loadFailed = false
 
     private var baselineNewer = false
-    private var baselineMaxVer = 37
+    private var baselineMaxVer = 36
     private var baselineLegacy = false
 
     var isDirty: Bool {
@@ -78,7 +81,7 @@ final class WatchPairingModel: ObservableObject {
         let newerOn = (snap.0 ?? 0) > 27
         let legacyOn = (snap.1 == 1) || (snap.2 == "")
         unlockNewerWatchOS = newerOn
-        maxVersion = newerOn ? (snap.0 ?? 37) : 37
+        maxVersion = newerOn ? (snap.0 ?? 36) : 36
         unlockLegacyWatches = legacyOn
 
         baselineNewer = unlockNewerWatchOS
@@ -109,13 +112,15 @@ final class WatchPairingModel: ObservableObject {
                 if wantLegacy {
                     changes.updateValue(1, forKey: Self.minVerKey)
                     changes.updateValue(1, forKey: Self.minChipVerKey)
-                    changes.updateValue(1, forKey: Self.minQuickSwitchKey)
                     changes.updateValue("", forKey: Self.eolChipIDsKey)
+                    changes.updateValue(Self.legacyRestoreIdentifier, forKey: Self.restoreIdentifierKey)
+                    changes.updateValue(0, forKey: Self.restoreIdentifierStateKey)
                 } else {
                     changes.updateValue(nil, forKey: Self.minVerKey)
                     changes.updateValue(nil, forKey: Self.minChipVerKey)
-                    changes.updateValue(nil, forKey: Self.minQuickSwitchKey)
                     changes.updateValue(nil, forKey: Self.eolChipIDsKey)
+                    changes.updateValue(nil, forKey: Self.restoreIdentifierKey)
+                    changes.updateValue(nil, forKey: Self.restoreIdentifierStateKey)
                 }
                 _ = try store.write(.nanoRegistry, changes: changes, log: { collector.add($0) })
                 return .success(())
@@ -295,7 +300,7 @@ struct WatchPairingHome: View {
                 Toggle(isOn: $model.unlockLegacyWatches) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("配对停更 / 老款 Apple Watch").font(.body.weight(.medium))
-                        Text("将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID、minQuickSwitchCompatibilityVersion 降为 1，并清空 EOL 芯片黑名单。")
+                        Text("将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID 降为 1，清空 EOL 芯片黑名单，并写入 lastRestoreIdentifier 与 lastRestoreIdentifier_state = 0。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
