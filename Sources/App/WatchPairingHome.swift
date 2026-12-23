@@ -29,8 +29,6 @@ final class WatchPairingModel: ObservableObject {
     static let minVerKey = "minPairingCompatibilityVersion"
     static let minChipVerKey = "minPairingCompatibilityVersionWithChipID"
     static let eolChipIDsKey = "IOS_PAIRING_EOL_MIN_PAIRING_COMPATIBILITY_VERSION_CHIPIDS"
-    /// 仅用于删除残留：Facet 旧版写过此键，与鸡头模板不一致，疑似导致卡「正在连接」。
-    static let minQuickSwitchKey = "minQuickSwitchCompatibilityVersion"
     static let restoreIdentifierStateKey = "lastRestoreIdentifier_state"
 
     @Published var unlockNewerWatchOS = false
@@ -101,28 +99,21 @@ final class WatchPairingModel: ObservableObject {
 
         let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
             do {
-                var changes: [String: Any?] = [:]
+                // 整文件模板写入（与鸡头一致）：构造完整目标字典覆盖原文件，
+                // 不写 minQuickSwitch / lastRestoreIdentifier，残留键随覆盖清除。
+                var contents: [String: Any] = [:]
                 if wantNewer {
-                    changes.updateValue(targetMax, forKey: Self.maxVerKey)
-                } else {
-                    changes.updateValue(nil, forKey: Self.maxVerKey)
+                    contents[Self.maxVerKey] = targetMax
                 }
-
-                // 无论开关状态，都清掉 Facet 旧版残留的 minQuickSwitch 键。
-                changes.updateValue(nil, forKey: Self.minQuickSwitchKey)
                 if wantLegacy {
-                    // 与鸡头（JiTou）模板一致：只写这四键，不写 lastRestoreIdentifier。
-                    changes.updateValue(1, forKey: Self.minVerKey)
-                    changes.updateValue(1, forKey: Self.minChipVerKey)
-                    changes.updateValue("", forKey: Self.eolChipIDsKey)
-                    changes.updateValue(0, forKey: Self.restoreIdentifierStateKey)
-                } else {
-                    // 只删兼容键，不动 lastRestoreIdentifier 与 lastRestoreIdentifier_state。
-                    changes.updateValue(nil, forKey: Self.minVerKey)
-                    changes.updateValue(nil, forKey: Self.minChipVerKey)
-                    changes.updateValue(nil, forKey: Self.eolChipIDsKey)
+                    contents[Self.minVerKey] = 1
+                    contents[Self.minChipVerKey] = 1
+                    contents[Self.eolChipIDsKey] = ""
                 }
-                _ = try store.write(.nanoRegistry, changes: changes, log: { collector.add($0) })
+                // 任一方向开启都写 state=0；都不开时只剩这一键，
+                // 与鸡头 restore 模板一致。
+                contents[Self.restoreIdentifierStateKey] = 0
+                try store.writeWholeFile(.nanoRegistry, contents: contents, log: { collector.add($0) })
                 return .success(())
             } catch {
                 collector.add("[Err] \(error.localizedDescription)")
@@ -135,7 +126,9 @@ final class WatchPairingModel: ObservableObject {
         await load()
         switch result {
         case .success:
-            alertMessage = "已解除手表配对限制。请关机重启手机，重启后再打开 Watch App 配对。"
+            alertMessage = (wantNewer || wantLegacy)
+                ? "已解除手表配对限制。请关机重启手机，重启后再打开 Watch App 配对。"
+                : "已恢复原始配对兼容参数。请关机重启手机，重启后再打开 Watch App。"
         case .failure(let error):
             alertMessage = "失败：" + error.localizedDescription
         }
@@ -300,7 +293,7 @@ struct WatchPairingHome: View {
                 Toggle(isOn: $model.unlockLegacyWatches) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("配对停更 / 老款 Apple Watch").font(.body.weight(.medium))
-                        Text("将 minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID 降为 1，清空 EOL 芯片黑名单，并写入 lastRestoreIdentifier_state = 0。")
+                        Text("整文件模板写入（与鸡头一致）：minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID 降为 1，清空 EOL 芯片黑名单，写入 lastRestoreIdentifier_state = 0，覆盖前整文件备份可还原。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }

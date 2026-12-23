@@ -7,7 +7,7 @@
 - 向上兼容：提高 `maxPairingCompatibilityVersion`（默认目标 36，可选 28–99），让旧 iOS 配对更新版本 watchOS 的 Apple Watch
 - 向下兼容：将 `minPairingCompatibilityVersion`、`minPairingCompatibilityVersionWithChipID` 设为 1，清空 `IOS_PAIRING_EOL_MIN_PAIRING_COMPATIBILITY_VERSION_CHIPIDS` 黑名单，并写入 `lastRestoreIdentifier_state = 0`（与 JiTou 鸡头模板一致）；应用后需关机重启手机，重启后再打开 Watch App 配对
 - 写入域：`/private/var/mobile/Library/Preferences/com.apple.NanoRegistry.plist`
-- 首次修改前按 key 备份原始值，支持一键还原
+- NanoRegistry 为整文件模板写入（与鸡头一致，残留键随覆盖清除），覆盖前整文件备份原始文件，支持一键还原
 
 ## 构建产物
 

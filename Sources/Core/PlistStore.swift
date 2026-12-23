@@ -3,6 +3,10 @@
 //  PlistStore.swift
 //  Direct preference edits with per-key snapshots. Never replace the entire
 //  domain with a backup: other settings may have changed in the meantime.
+//  Exception: com.apple.NanoRegistry is written as a whole-file template
+//  (aligned with the JiTou template) so no residual keys survive; the
+//  original file is snapshotted whole before the first overwrite and can
+//  be restored in one tap.
 
 import Foundation
 import Darwin
@@ -211,6 +215,11 @@ final class PlistStore {
     func hasBackup(_ domain: PlistDomain) -> Bool {
         migrateLegacyIfNeeded(domain)
         return !recordedKeys(domain).isEmpty || Hotd0g.fileExists(snapshotPath(domain))
+            || Hotd0g.fileExists(wholeFileBackupPath(domain))
+    }
+
+    private func wholeFileBackupPath(_ domain: PlistDomain) -> String {
+        inPlaceBackupDir + "/" + domain.rawValue + ".wholefile-backup.plist"
     }
 
     // MARK: - Write
@@ -289,12 +298,101 @@ final class PlistStore {
         log("wrote + verified + synced cfprefsd (\(changes.count) key(s)) in \(domain.fileName)")
     }
 
+    // MARK: - Whole-file template write (NanoRegistry only)
+
+    /// Replaces the entire domain file with `contents` (no merge), aligned
+    /// with the JiTou template so residual keys (e.g. Facet's old
+    /// minQuickSwitchCompatibilityVersion) cannot survive. Before the first
+    /// overwrite the current file is snapshotted whole; an existing
+    /// whole-file backup is never overwritten, and any backup failure
+    /// aborts the write. Only used for `.nanoRegistry`.
+    func writeWholeFile(_ domain: PlistDomain, contents: [String: Any], log: (String) -> Void) throws {
+        try wholeFileWrite(domain, contents: contents, captureBackup: true, log: log)
+    }
+
+    private func wholeFileWrite(_ domain: PlistDomain, contents: [String: Any],
+                                captureBackup: Bool, log: (String) -> Void) throws {
+        do {
+            try Hotd0g.grant("/private/var/mobile/Library")
+        } catch let err as Hotd0gError {
+            throw err
+        } catch {
+            throw PlistStoreError.io("Library grant failed: \(error.localizedDescription)")
+        }
+        let path = "/private/var/mobile/Library/Preferences/" + domain.fileName
+        let url = URL(fileURLWithPath: path)
+        flushPreferencesDaemon(for: domain)
+        if captureBackup {
+            try captureWholeFileBackup(domain, currentPath: path)
+        }
+        guard let data = try? PropertyListSerialization.data(fromPropertyList: contents, format: .binary, options: 0),
+              data.starts(with: Data("bplist00".utf8)) else {
+            throw PlistStoreError.io("could not encode valid binary plist for \(domain.fileName)")
+        }
+        do {
+            try Hotd0g.writeVerified(path, data, creating: true)
+        } catch {
+            throw PlistStoreError.io("\(domain.fileName) whole-file write/verify failed: \(error.localizedDescription)")
+        }
+        // Read back and require an exact match: same key set and values.
+        flushPreferencesDaemon(for: domain)
+        let written = try Hotd0g.readOptional(path) ?? (try StoredFile.readIfPresent(url))
+        let parsed = try written.map { try StoredFile.dictionary($0, at: url) } ?? [:]
+        guard NSDictionary(dictionary: parsed) == NSDictionary(dictionary: contents) else {
+            throw PlistStoreError.io("\(domain.fileName) whole-file verify mismatch: wrote \(contents.keys.sorted()), read \(parsed.keys.sorted())")
+        }
+        postDarwinNotifications(for: domain)
+        FacetLog.shared.append("[prefs] whole-file wrote + verified + synced cfprefsd (\(contents.count) key(s)) in \(domain.fileName)")
+        log("whole-file wrote + verified + synced cfprefsd (\(contents.count) key(s)) in \(domain.fileName)")
+    }
+
+    /// Snapshots the current file whole, once. Never overwrites an existing
+    /// whole-file backup (keeps the earliest original); throws on any
+    /// failure so the caller aborts instead of overwriting without a backup.
+    private func captureWholeFileBackup(_ domain: PlistDomain, currentPath: String) throws {
+        let backupPath = wholeFileBackupPath(domain)
+        if Hotd0g.fileExists(backupPath) {
+            // Validate the existing backup is readable; a corrupt backup
+            // must stop the overwrite rather than be silently kept.
+            let url = URL(fileURLWithPath: backupPath)
+            guard let data = try Hotd0g.readOptional(backupPath),
+                  (try? StoredFile.dictionary(data, at: url)) != nil else {
+                throw PlistStoreError.io("existing whole-file backup for \(domain.fileName) is unreadable; aborting overwrite")
+            }
+            return
+        }
+        let url = URL(fileURLWithPath: currentPath)
+        let existing = try Hotd0g.readOptional(currentPath) ?? (try StoredFile.readIfPresent(url))
+        let current = try existing.map { try StoredFile.dictionary($0, at: url) } ?? [:]
+        let bytes = try PropertyListSerialization.data(fromPropertyList: current, format: .binary, options: 0)
+        try Hotd0g.ensureDirectory(inPlaceBackupDir)
+        try Hotd0g.writeCreating(backupPath, bytes)
+        guard Hotd0g.fileExists(backupPath) else {
+            throw PlistStoreError.io("whole-file backup for \(domain.fileName) was not created; aborting overwrite")
+        }
+    }
+
+    private func wholeFileBackupContents(_ domain: PlistDomain) throws -> [String: Any]? {
+        let backupPath = wholeFileBackupPath(domain)
+        guard Hotd0g.fileExists(backupPath) else { return nil }
+        let url = URL(fileURLWithPath: backupPath)
+        guard let data = try Hotd0g.readOptional(backupPath) else { return nil }
+        return try StoredFile.dictionary(data, at: url)
+    }
+
     // MARK: - Restore
 
     /// Legacy installations recorded key names only. Preserve their removal
     /// behavior and restore exact pre-edit values for newly tracked keys.
     @discardableResult
     func restore(_ domain: PlistDomain, log: (String) -> Void) throws -> Bool {
+        if let whole = try wholeFileBackupContents(domain) {
+            try wholeFileWrite(domain, contents: whole, captureBackup: false, log: log)
+            try? Hotd0g.remove(wholeFileBackupPath(domain))
+            try? Hotd0g.remove(snapshotPath(domain))
+            clearRecorded(domain)
+            return domain.activation == .respring
+        }
         let saved = try originals(domain)
         var changes: [String: Any?] = [:]
         for key in recordedKeys(domain) {
