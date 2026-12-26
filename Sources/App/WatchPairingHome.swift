@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 /// Thread-safe log collector used by the model while a write is in flight.
 final class LineCollector {
@@ -250,20 +250,20 @@ struct WatchPairingHome: View {
             }
             .card()
             Text(model.isOverrideActive
-                 ? "已写入 NanoRegistry 配对兼容覆盖参数，重开 Watch App 后即可尝试配对。"
-                 : "iOS 默认在配对时严格校验 watchOS 系统版本上下限。")
+                 ? "兼容已开启，重启手机后再配对。"
+                 : "iOS 默认校验 watchOS 版本范围。")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 6)
         }
     }
 
     private var newerSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("向上兼容新系统手表").font(.headline).padding(.leading, 5)
+            Text("向上兼容新表").font(.headline).padding(.leading, 5)
             VStack(spacing: 0) {
                 Toggle(isOn: $model.unlockNewerWatchOS) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("当前系统配对更高版本 watchOS 新表").font(.body.weight(.medium))
-                        Text("提高 maxPairingCompatibilityVersion（iOS 27 默认上限为 27），无需升级 iPhone 系统即可配对搭载更新版 watchOS 的手表。")
+                        Text("配对更高版本的 watchOS").font(.body.weight(.medium))
+                        Text("旧 iOS 也能配新表，无需升级系统。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -273,7 +273,7 @@ struct WatchPairingHome: View {
                     Divider().padding(.leading, 51)
                     Stepper(value: $model.maxVersion, in: 28...99) {
                         HStack {
-                            Text("目标最高兼容版本").foregroundStyle(.secondary).font(.subheadline)
+                            Text("兼容上限").foregroundStyle(.secondary).font(.subheadline)
                             Spacer(minLength: 2)
                             Text("\(model.maxVersion)")
                                 .font(.body.weight(.medium).monospacedDigit())
@@ -288,19 +288,19 @@ struct WatchPairingHome: View {
 
     private var legacySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("向下兼容停更老表").font(.headline).padding(.leading, 5)
+            Text("向下兼容老表").font(.headline).padding(.leading, 5)
             VStack(spacing: 0) {
                 Toggle(isOn: $model.unlockLegacyWatches) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("配对停更 / 老款 Apple Watch").font(.body.weight(.medium))
-                        Text("整文件模板写入（与鸡头一致）：minPairingCompatibilityVersion、minPairingCompatibilityVersionWithChipID 降为 1，清空 EOL 芯片黑名单，写入 lastRestoreIdentifier_state = 0，覆盖前整文件备份可还原。")
+                        Text("解除旧款手表的配对限制。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .padding(15)
             }
             .card()
-            Text("不会影响已配对手表的数据。点击「应用」后请关机重启手机，重启后再打开 Watch App 配对。注：跨越多代蓝牙同步协议大改时，个别新表盘或同步特性仍可能受限。")
+            Text("不影响已配对手表的数据。应用后请重启手机，再打开 Watch App 配对。")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 6)
         }
     }
@@ -327,8 +327,6 @@ struct WatchPairingHome: View {
             .accessibilityLabel("应用修改")
 
             if model.loadFailed {
-                Text("当前签名与 Bundle ID 不一致，系统通道已拒绝。请用与描述文件 App ID 一致的 Bundle ID 重新签名。")
-                    .font(.footnote).foregroundStyle(.red).padding(.horizontal, 6)
             }
         }
     }
@@ -346,7 +344,7 @@ struct WatchPairingHome: View {
                         .background(Color.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 13))
                     VStack(alignment: .leading, spacing: 4) {
                         Text("还原原始手表配对设置").font(.headline).foregroundStyle(.primary)
-                        Text("恢复首次修改前备份的原始兼容参数").font(.footnote).foregroundStyle(.secondary)
+                        Text("恢复修改前的原始设置").font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 3)
                 }
